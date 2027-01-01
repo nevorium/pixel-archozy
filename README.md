@@ -1,1 +1,205 @@
-# pixel-archozy
+# Archozy — Transkrip & Terjemah Kajian Kitab (real-time, 100% lokal)
+
+Dengarkan syekh bicara Arab → **teks Arab muncul langsung**, di bawahnya **terjemahan Indonesia**, lalu semuanya tersimpan sebagai catatan yang bisa diunduh (Markdown / SRT / teks).
+
+Semua pemrosesan (ASR + terjemahan) berjalan **di perangkat kamu sendiri**. Audio tidak pernah dikirim ke layanan cloud — aman untuk majelis, hemat kuota, dan tetap jalan walau internet mati.
+
+```
+┌──────────────┐   PCM 16 kHz   ┌───────────────────────────────┐
+│ Browser/HP   │ ─────────────► │ Server lokal (Python)         │
+│ mikrofon +   │   via WebSocket│  VAD → potong kalimat →       │
+│ UI transkrip │ ◄───────────── │  Whisper (ASR) → NLLB/LLM     │
+└──────────────┘  partial/final └───────────────────────────────┘
+```
+
+---
+
+## 1. Jalankan (3 langkah)
+
+Butuh Python 3.9–3.12.
+
+```bash
+# 1. dependensi
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# 2. unduh model sekali saja (± 2,2 GB, butuh internet)
+python scripts/prepare_models.py --all
+
+# 3. jalankan
+python -m uvicorn server.main:app --host 0.0.0.0 --port 8000
+```
+
+Buka **http://localhost:8000** di Chrome/Edge/Safari (boleh dari HP di jaringan yang sama: `http://IP-laptop:8000`).
+
+> **Catatan HTTPS & mikrofon.** Browser hanya memberi akses mikrofon pada `localhost` atau HTTPS. Kalau mau merekam dari HP lewat jaringan, pasang HTTPS (lihat bagian *Akses dari HP* di bawah) atau pakai aplikasi desktop.
+
+Tanpa model (mis. server tanpa internet), app otomatis masuk **mode demo** — UI tetap bisa dicoba dengan naskah contoh. Tombol **“Lihat demo”** memutarnya.
+
+---
+
+## 2. Model lokal: mana yang dipakai? (akurasi vs kecepatan)
+
+Ringkasnya — semua bisa diganti dari menu **⚙ Pengaturan** tanpa restart:
+
+| Preset | Model | Kapan dipakai | Real-time di |
+| --- | --- | --- | --- |
+| `turbo` **(default)** | Whisper **large-v3-turbo**, int8 | pilihan terbaik untuk kajian harian: akurasi mendekati large-v3, ~5–6× lebih cepat | CPU modern (8 core+) & GPU apa pun |
+| `accurate` | Whisper **large-v3**, int8/float16 | kitab dengan istilah padat, audio bersih; paling akurat di keluarga Whisper | GPU NVIDIA 6 GB+ (CPU kuat masih bisa, RTF ~0,5–1) |
+| `balanced` | Whisper **medium**, int8 | laptop/HP mini PC pas-pasan | CPU 4 core |
+| `fast` | Whisper **small**, int8 | perangkat sangat terbatas, akurasi turun | CPU 2 core |
+
+Untuk **terjemahan** ada dua jalur lokal:
+
+| Penerjemah | Plus | Minus |
+| --- | --- | --- |
+| **NLLB-200-distilled-600M** (int8, CPU) | cepat (≈0,1–0,3 s/kalimat), konsisten, tidak “ngarang” | kadang kaku, istilah kitab perlu glossary |
+| **LLM lokal via Ollama** (mis. `qwen2.5:7b-instruct`) | paling paham konteks & istilah, mengikuti glossary | butuh RAM/VRAM besar, 0,3–2 s/kalimat |
+
+Kalau ada GPU, **LLM 7B** memberi kualitas terjemahan paling enak dibaca. Kalau tidak, NLLB sudah sangat layak.
+
+**Akurasi Arab itu soal detail kecil** — ini yang sudah ditangani app:
+
+1. **Segmentasi per kalimat** (VAD, jeda 420 ms). Whisper jauh lebih akurat untuk potongan 2–12 detik daripada satu blok 30 detik.
+2. **Hotwords istilah kajian**: daftar istilah (`حديث`, `سند`, `متن`, `فقه`, `إسناد` …) dikirim lewat parameter `hotwords` faster-whisper, sehingga decoding dibiaskan ke kosakata majelis. Ini biasanya menurunkan salah-dengar istilah secara nyata.
+3. **Konteks berjalan**: akhir transkrip sebelumnya dikirim sebagai `initial_prompt` (3 kalimat terakhir), jadi istilah yang sudah muncul cenderung konsisten.
+4. **Pembersihan halusinasi**: pengulangan frasa pada audio hening dibuang, hasil non-Arab dibuang.
+5. **Terjemahan berkonteks**: NLLB menerjemah per kalimat, LLM diberi 3 kalimat sebelumnya + glossary.
+
+> Untuk angka akurasi/kecepatan **di mesin kamu sendiri**, jangan percaya tabel mana pun — ukur:
+> ```bash
+> python -m server.cli bench rekaman-uji.m4a --preset turbo
+> ```
+> Output-nya `RTF` (mis. `0.35` = butuh 0,35 detik hitung untuk 1 detik audio). Untuk live, target **RTF < 0,5** agar tidak menumpuk.
+
+Panduan model lengkap (termasuk NeMo FastConformer Arab, spesifikasi VRAM, dan cara memilih) ada di **[docs/MODELS.md](docs/MODELS.md)**.
+
+---
+
+## 3. Fitur
+
+- **Live Arab + Indonesia**: hipotesis sementara muncul saat masih bicara (≈0,6 s), dikunci jadi kalimat final setelah jeda.
+- **Mode layar besar** (`C`): tampilan caption raksasa untuk dibaca dari jauh / ditampilkan ke proyektor.
+- **Catatan otomatis**: setiap sesi tersimpan di `data/sessions/*.json` lengkap dengan waktu per kalimat.
+- **Penanda momen** (`B`): tandai faidah penting saat kajian, ikut terekspor.
+- **Ekspor** Markdown / teks / SRT (untuk subtitle video rekaman) / JSON.
+- **Arsip + pencarian**, edit judul & catatan, hapus.
+- **PWA ringan**: “Install app” di Chrome, atau Add to Home Screen di iPhone.
+- **Keyboard**: `Space` mulai/stop, `B` tandai, `C` layar besar, `F` perbesar teks.
+- **CLI** untuk memproses rekaman lama (mp3/m4a) tanpa perlu real-time.
+
+---
+
+## 4. Kalau mau hasil lebih akurat lagi
+
+1. **Mikrofon.** Mic HP 1–2 m dari speaker sudah lumayan; mic clip-on/karaoke Rp100 ribuan memberi lompatan besar. Jangan taruh HP di meja yang bergetar.
+2. **Audio bersih.** Matikan AC/kisi-kisi dekat mic; hindari banyak orang bicara bersamaan.
+3. **Preset `accurate`** untuk kitab fikih/usul yang istilahnya padat, kalau perangkat kuat.
+4. **Tambahkan istilah kajianmu.** Edit `server/data/glossary.json` → masukkan nama kitab, nama ulama, istilah khusus pesantren. Istilah ini masuk ke prompt ASR *dan* panduan penerjemah.
+5. **GPU.** Kalau ada NVIDIA (≥6 GB), semuanya otomatis pakai CUDA — latensi turun drastis, sehingga bisa pakai `accurate`.
+
+---
+
+## 5. Akses dari HP (opsional, disarankan)
+
+Browser butuh HTTPS untuk mikrofon. Cara tercepat:
+
+```bash
+# opsi A — tunnel cepat (butuh internet sesaat)
+npx localtunnel --port 8000      # atau: cloudflared tunnel --url http://localhost:8000
+
+# opsi B — sertifikat lokal
+pip install "uvicorn[standard]"
+openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 365 -subj "/CN=archozy.local"
+python -m uvicorn server.main:app --host 0.0.0.0 --port 8443 --ssl-keyfile key.pem --ssl-certfile cert.pem
+```
+
+Lalu buka alamat HTTPS itu dari HP. Semua audio tetap diproses di laptop kamu — tunnel hanya mengantar audio dari HP ke laptop.
+
+---
+
+## 6. Konfigurasi
+
+Lewat environment variable (prefix `ARCHOZY_`) atau file `config.json` di root:
+
+```bash
+ARCHOZY_ASR_PRESET=accurate \
+ARCHOZY_TRANSLATOR=ollama ARCHOZY_OLLAMA_MODEL=qwen2.5:7b-instruct \
+ARCHOZY_TARGET_LANG=id \
+python -m uvicorn server.main:app --host 0.0.0.0 --port 8000
+```
+
+| Variabel | Default | Keterangan |
+| --- | --- | --- |
+| `ARCHOZY_ASR_PRESET` | `turbo` | `turbo` / `accurate` / `balanced` / `fast` |
+| `ARCHOZY_ASR_MODEL` | — | override nama/path model Whisper (mis. `large-v2`, folder lokal) |
+| `ARCHOZY_ASR_ENGINE` | `auto` | `auto` / `faster-whisper` / `nemo` |
+| `ARCHOZY_DEVICE` | `auto` | `cpu` / `cuda` |
+| `ARCHOZY_LANGUAGE` | `ar` | bahasa sumber ASR |
+| `ARCHOZY_USE_HOTWORDS` | `1` | bias decoding ke istilah kajian (glossary) |
+| `ARCHOZY_TRANSLATOR` | `auto` | `nllb` / `ollama` / `none` |
+| `ARCHOZY_TARGET_LANG` | `id` | `id` / `en` / `ms` |
+| `ARCHOZY_END_SILENCE_MS` | `420` | jeda yang menutup satu kalimat (kecil = lebih responsif, risiko kalimat terpotong) |
+| `ARCHOZY_PARTIAL_MS` | `620` | interval teks sementara |
+| `ARCHOZY_MAX_SEGMENT_MS` | `12000` | batas panjang satu kalimat |
+| `ARCHOZY_OLLAMA_URL` | `http://127.0.0.1:11434` | endpoint Ollama |
+| `ARCHOZY_DEMO` | `0` | `1` = paksa mode demo |
+
+---
+
+## 7. CLI (rekaman lama → catatan)
+
+```bash
+# transkrip + terjemah, simpan Markdown
+python -m server.cli transcribe kajian-minggu-lalu.m4a -o kajian.md
+
+# subtitle SRT (Arab + terjemahan)
+python -m server.cli transcribe kajian.mp4 -f srt -o kajian.srt
+
+# ukur kecepatan mesinmu
+python -m server.cli bench uji-30detik.wav --preset turbo
+```
+
+Format audio apa pun yang didukung ffmpeg/PyAV (mp3, m4a, mp4, ogg) bisa langsung dipakai.
+
+---
+
+## 8. Struktur repo
+
+```
+server/
+  main.py            FastAPI: API, WebSocket, static web
+  pipeline.py        sesi live: segmentasi → ASR → terjemah → UI
+  audio.py           VAD (WebRTC) + segmenter kalimat
+  asr/               engine: faster-whisper (default), NeMo (opsional), demo
+  translate/         engine: NLLB (CT2), Ollama (LLM lokal), none
+  glossary.py        istilah kajian: prompt ASR + koreksi ejaan
+  text.py            normalisasi Arab/Indonesia, format waktu
+  storage.py         simpan sesi + ekspor md/txt/srt/json
+  batch.py, cli.py   pemrosesan file & CLI
+web/                 UI (tanpa build step): index.html, app.js, styles.css, worklet.js
+scripts/prepare_models.py   unduh & konversi model
+tests/               pytest (29 test, jalan tanpa model)
+docs/MODELS.md       panduan model & benchmark
+```
+
+## 9. Protokol WebSocket (kalau mau bikin klien sendiri)
+
+Kirim: `{"type":"start","mode":"mic"}`, lalu frame **biner PCM16 mono 16 kHz**, lalu `{"type":"stop"}`.
+Terima: `ready`, `partial`, `final`, `bookmark`, `saved`, `stopped`, `error`.
+
+## 10. Batasan yang perlu diketahui
+
+- Whisper **bukan** model streaming sejati; teks muncul setelah ±0,4–0,9 detik jeda bicara. Untuk latensi <300 ms, pakai NeMo cache-aware streaming (lihat docs).
+- Arab dialek berat (bukan fusha) dan suara berisik menurunkan akurasi — perbaiki di sisi audio.
+- NLLB cenderung harfiah; LLM lokal lebih enak dibaca tapi butuh sumber daya lebih.
+- Rekaman panjang sangat bergantung pada disiplin memori; satu sesi 2 jam masih aman (audio tidak disimpan, hanya teks).
+
+## 11. Test
+
+```bash
+pip install pytest httpx
+python -m pytest -q        # 29 test: teks, VAD/segmentasi, storage, WebSocket demo
+```
+
+Dibuat untuk pengajian di Yogyakarta — semoga bermanfaat. 🤲

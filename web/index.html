@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#12100e" />
+<meta name="description" content="Transkrip Arab real-time + terjemahan Indonesia untuk kajian kitab. Jalan 100% lokal di perangkat sendiri." />
+<title>Archozy — Transkrip & Terjemah Kajian Kitab</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">ن</span>
+      <span class="brand-text"><b>Archozy</b><small>transkrip &amp; terjemah kajian</small></span>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab is-active" data-view="live" role="tab">Live</button>
+      <button class="tab" data-view="archive" role="tab">Arsip</button>
+    </nav>
+
+    <div class="topbar-right">
+      <span class="pill" id="statusPill" title="Status mesin lokal"><i class="dot"></i><span id="statusText">menyiapkan…</span></span>
+      <button class="icon-btn" id="btnSettings" title="Pengaturan" aria-label="Pengaturan">
+        <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ============ VIEW: LIVE ============ -->
+    <section class="view view-live is-active" id="view-live">
+
+      <div class="stage" id="stage">
+        <div class="stage-head">
+          <div class="rec-state">
+            <span class="rec-dot" id="recDot"></span>
+            <span id="recLabel">Siap merekam</span>
+            <span class="timer" id="timer">00:00</span>
+          </div>
+          <div class="chips" id="chips">
+            <span class="chip" id="chipEngine">—</span>
+            <span class="chip" id="chipTranslator">—</span>
+            <span class="chip ghost" id="chipRtf" hidden>RTF —</span>
+          </div>
+        </div>
+
+        <div class="transcript" id="transcript" aria-live="polite">
+          <!-- empty state -->
+          <div class="empty" id="emptyState">
+            <h1 class="empty-title">Dengarkan. Tercatat. Terpahami.</h1>
+            <p class="empty-sub">Arab langsung jadi teks, terjemahan Indonesia menyusul — semuanya diproses di perangkatmu, tanpa kirim audio ke internet.</p>
+            <ol class="steps">
+              <li><b>1</b> Tempel HP di dekat pengeras suara, atau sambungkan mikrofon.</li>
+              <li><b>2</b> Tekan <b>Mulai</b> saat syekh mulai bicara.</li>
+              <li><b>3</b> Selesai — catatan siap diunduh sebagai Markdown/SRT.</li>
+            </ol>
+            <div class="empty-actions">
+              <button class="btn primary lg" id="btnStartHero">
+                <svg viewBox="0 0 24 24" class="ic"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                Mulai catat
+              </button>
+              <button class="btn ghost" id="btnDemo">
+                <svg viewBox="0 0 24 24" class="ic"><path d="M8 5v14l11-7z"/></svg>
+                Lihat demo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="partial-row" id="partialRow" hidden>
+          <div class="partial-card">
+            <span class="partial-tag">sedang bicara</span>
+            <p class="ar partial-ar" id="partialAr"></p>
+            <p class="id partial-id" id="partialId"></p>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <button class="ctl" id="btnBookmark" title="Tandai momen (B)">
+            <svg viewBox="0 0 24 24"><path d="M12 3l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 18.1 6.1 21.2l1.2-6.6L2.5 10l6.6-.9z"/></svg>
+            <span>Tandai</span>
+          </button>
+          <button class="ctl" id="btnFontDown" title="Perkecil teks">A−</button>
+          <button class="ctl" id="btnFontUp" title="Perbesar teks (F)">A+</button>
+          <button class="ctl" id="btnCaption" title="Mode layar besar (C)">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            <span>Layar</span>
+          </button>
+          <button class="ctl main" id="btnRecord" title="Mulai / berhenti (Spasi)">
+            <span class="rec-square" id="recIcon"></span>
+            <span id="recBtnLabel">Mulai</span>
+          </button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <h3 class="card-title">Sesi ini</h3>
+          <dl class="kv">
+            <dt>Mesin</dt><dd id="kvEngine">—</dd>
+            <dt>Penerjemah</dt><dd id="kvTranslator">—</dd>
+            <dt>VAD</dt><dd id="kvVad">—</dd>
+            <dt>Segmen</dt><dd id="kvSegments">0</dd>
+            <dt>Durasi audio</dt><dd id="kvAudio">0:00</dd>
+          </dl>
+          <div class="hint" id="engineHint"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Penanda <span class="badge" id="bmCount">0</span></h3>
+          <ul class="bm-list" id="bmList"><li class="muted">Tekan “Tandai” saat ada poin penting.</li></ul>
+        </div>
+
+        <div class="card" id="resultCard" hidden>
+          <h3 class="card-title">Selesai</h3>
+          <p class="muted small" id="resultMeta"></p>
+          <div class="exports">
+            <a class="btn tiny" id="dlMd">Markdown</a>
+            <a class="btn tiny" id="dlTxt">Teks</a>
+            <a class="btn tiny" id="dlSrt">SRT</a>
+            <button class="btn tiny ghost" id="btnCopy">Salin</button>
+            <button class="btn tiny ghost" id="btnOpenArchive">Arsip</button>
+          </div>
+        </div>
+
+        <div class="card tips">
+          <h3 class="card-title">Biar makin akurat</h3>
+          <ul>
+            <li>Dekatkan HP 1–2 m dari pengeras suara, hindari keramaian.</li>
+            <li>Gunakan mikrofon eksternal/karaoke kalau ada — bedanya besar.</li>
+            <li>Matikan AC/kisi-kisi yang berdesir di dekat mikrofon.</li>
+            <li>Pilih preset <b>accurate</b> untuk kitab yang istilahnya padat.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ============ VIEW: ARSIP ============ -->
+    <section class="view view-archive" id="view-archive">
+      <div class="archive-head">
+        <h2>Arsip kajian</h2>
+        <input type="search" id="searchInput" placeholder="Cari judul atau isi transkrip…" />
+      </div>
+      <div class="session-list" id="sessionList"></div>
+      <div class="session-detail" id="sessionDetail" hidden></div>
+    </section>
+  </main>
+</div>
+
+<!-- Mode layar besar -->
+<div class="caption-overlay" id="captionOverlay" hidden>
+  <div class="caption-inner">
+    <div class="caption-ar" id="captionAr">—</div>
+    <div class="caption-id" id="captionId"></div>
+  </div>
+  <button class="caption-close" id="captionClose" title="Keluar (Esc)">✕</button>
+</div>
+
+<!-- Drawer pengaturan -->
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden>
+  <header class="drawer-head">
+    <h3>Pengaturan</h3>
+    <button class="icon-btn" id="drawerClose" aria-label="Tutup">✕</button>
+  </header>
+  <div class="drawer-body">
+    <label class="field">
+      <span>Preset model ASR</span>
+      <select id="selPreset">
+        <option value="turbo">turbo — large-v3-turbo (seimbang, disarankan)</option>
+        <option value="accurate">accurate — large-v3 (paling akurat)</option>
+        <option value="balanced">balanced — medium (laptop pas-pasan)</option>
+        <option value="fast">fast — small (paling ringan)</option>
+      </select>
+      <small>Berlaku pada sesi berikutnya.</small>
+    </label>
+
+    <label class="field">
+      <span>Penerjemah</span>
+      <select id="selTranslator">
+        <option value="auto">auto (pilih terbaik yang tersedia)</option>
+        <option value="nllb">NLLB-200 — cepat &amp; hemat</option>
+        <option value="ollama">LLM lokal (Ollama) — paling paham konteks</option>
+        <option value="none">tanpa terjemahan</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Bahasa target</span>
+      <select id="selTarget">
+        <option value="id">Indonesia</option>
+        <option value="en">Inggris</option>
+        <option value="ms">Melayu</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Terjemahkan teks sementara</span>
+      <input type="checkbox" id="chkPartials" />
+      <small>Matikan kalau perangkat lambat — terjemahan hanya muncul di akhir kalimat.</small>
+    </label>
+
+    <label class="field">
+      <span>Ukuran teks Arab</span>
+      <input type="range" id="rangeFont" min="18" max="46" step="1" />
+    </label>
+
+    <div class="field">
+      <span>Status runtime</span>
+      <pre class="runtime" id="runtimeInfo">—</pre>
+    </div>
+
+    <div class="field">
+      <span>Instal sebagai aplikasi</span>
+      <p class="muted small">Di Chrome/Edge: menu ⋮ → “Install app”. Di iPhone: Share → “Add to Home Screen”.</p>
+    </div>
+  </div>
+</aside>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/app.js" type="module"></script>
+</body>
+</html>

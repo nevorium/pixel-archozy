@@ -1,0 +1,10 @@
+# Opsional — pasang hanya kalau perlu.
+# NeMo: streaming Arabic FastConformer (latensi paling rendah, akurasi Arab terbaik)
+nemo_toolkit[asr]>=1.21
+
+# Silero VAD berbasis onnx (lebih tahan bising daripada webrtcvad)
+onnxruntime>=1.17
+# unduh silero_vad.onnx, taruh di models/silero_vad.onnx
+
+# Kalau mau konversi model sendiri / main di GPU
+torch>=2.2

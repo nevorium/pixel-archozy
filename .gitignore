@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Models & data (besar, jangan masuk git)
+models/
+data/
+*.wav
+*.mp3
+*.m4a
+*.flac
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

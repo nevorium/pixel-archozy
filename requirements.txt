@@ -1,0 +1,20 @@
+# --- Inti server (ringan, tanpa model) ---
+fastapi>=0.110
+uvicorn[standard]>=0.27
+numpy>=1.24
+
+# --- VAD (opsional tapi sangat disarankan: deteksi bicara akurat & hemat CPU) ---
+webrtcvad>=2.0.10
+
+# --- Mesin ASR utama: Whisper cepat (CTranslate2, jalan CPU/GPU) ---
+faster-whisper>=1.0.3
+
+# --- Penerjemah lokal #1: NLLB-200 (Arab -> Indonesia), int8 di CPU ---
+ctranslate2>=4.0
+transformers>=4.40      # hanya tokenizer (tanpa torch)
+sentencepiece>=0.1.99
+protobuf>=4.25
+
+# --- Opsional: akselerasi GPU NVIDIA ---
+# nvidia-cublas-cu12
+# nvidia-cudnn-cu12
