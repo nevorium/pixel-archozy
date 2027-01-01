@@ -1,5 +1,8 @@
 # Archozy — Transkrip & Terjemah Kajian Kitab (real-time, 100% lokal)
 
+[![Buka di Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/nevorium/pixel-archozy/blob/arena/b4f25f69-pixel-archozy/colab/Archozy_Colab.ipynb)
+[![UI Vercel](https://img.shields.io/badge/UI-fushawhisper.vercel.app-black)](https://fushawhisper.vercel.app)
+
 Dengarkan syekh bicara Arab → **teks Arab muncul langsung**, di bawahnya **terjemahan Indonesia**, lalu semuanya tersimpan sebagai catatan yang bisa diunduh (Markdown / SRT / teks).
 
 Semua pemrosesan (ASR + terjemahan) berjalan **di perangkat kamu sendiri**. Audio tidak pernah dikirim ke layanan cloud — aman untuk majelis, hemat kuota, dan tetap jalan walau internet mati.
@@ -85,6 +88,7 @@ Panduan model lengkap (termasuk NeMo FastConformer Arab, spesifikasi VRAM, dan c
 - **Ekspor** Markdown / teks / SRT (untuk subtitle video rekaman) / JSON.
 - **Arsip + pencarian**, edit judul & catatan, hapus.
 - **PWA ringan**: “Install app” di Chrome, atau Add to Home Screen di iPhone.
+- **UI bisa dipisah dari server**: host di Vercel, arahkan ke server Colab/laptop lewat URL ngrok (lihat *Deploy*).
 - **Keyboard**: `Space` mulai/stop, `B` tandai, `C` layar besar, `F` perbesar teks.
 - **CLI** untuk memproses rekaman lama (mp3/m4a) tanpa perlu real-time.
 
@@ -118,7 +122,39 @@ Lalu buka alamat HTTPS itu dari HP. Semua audio tetap diproses di laptop kamu �
 
 ---
 
-## 6. Konfigurasi
+## 6. Deploy: Colab + ngrok + Vercel
+
+Tiga cara. Detail lengkap: **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+
+**A. Lokal penuh** (paling privat) — `uvicorn` di laptop, buka `localhost:8000`.
+
+**B. Google Colab (GPU gratis) + ngrok** — tanpa laptop:
+
+1. Buka `colab/Archozy_Colab.ipynb` (badge di atas) → *Runtime → Change runtime type → T4 GPU*.
+2. Tempel ngrok authtoken (gratis di dashboard ngrok), lalu **Run all**.
+3. Sel terakhir mencetak `https://xxxx.ngrok-free.app` — buka itu, atau pakai
+   `https://fushawhisper.vercel.app/?backend=https://xxxx.ngrok-free.app`.
+
+**C. Laptop + ngrok, UI di Vercel**:
+
+```bash
+export NGROK_AUTHTOKEN=xxxxxxxx
+python scripts/serve_ngrok.py --preset turbo
+```
+
+### UI di Vercel
+
+`fushawhisper.vercel.app` hanya menghosting **UI statis** (Vercel tidak bisa menjalankan Whisper). Alur pakainya:
+
+1. Jalankan server di Colab/laptop → dapat URL ngrok.
+2. Buka UI Vercel → kotak **“Sambungkan ke server rekam”** → tempel URL ngrok → **Sambungkan**.
+3. Status kanan atas berubah jadi `large-v3-turbo · GPU` → siap merekam.
+
+URL backend tersimpan di browser (localStorage), bisa juga dipaksa lewat `?backend=...` atau `web/config.js`. Tanpa server, UI tetap hidup: arsip kosong + **demo jalan langsung di browser**.
+
+Redeploy UI: `vercel --prod` (atau hubungkan repo di dashboard; `vercel.json` sudah menunjuk `outputDirectory: web`).
+
+## 7. Konfigurasi
 
 Lewat environment variable (prefix `ARCHOZY_`) atau file `config.json` di root:
 
@@ -147,7 +183,7 @@ python -m uvicorn server.main:app --host 0.0.0.0 --port 8000
 
 ---
 
-## 7. CLI (rekaman lama → catatan)
+## 8. CLI (rekaman lama → catatan)
 
 ```bash
 # transkrip + terjemah, simpan Markdown
@@ -164,7 +200,7 @@ Format audio apa pun yang didukung ffmpeg/PyAV (mp3, m4a, mp4, ogg) bisa langsun
 
 ---
 
-## 8. Struktur repo
+## 9. Struktur repo
 
 ```
 server/
@@ -177,25 +213,30 @@ server/
   text.py            normalisasi Arab/Indonesia, format waktu
   storage.py         simpan sesi + ekspor md/txt/srt/json
   batch.py, cli.py   pemrosesan file & CLI
-web/                 UI (tanpa build step): index.html, app.js, styles.css, worklet.js
+web/                 UI (tanpa build step): index.html, app.js, backend.js, config.js, styles.css, worklet.js
+colab/               notebook Colab (server GPU + tunnel ngrok)
+scripts/serve_ngrok.py   laptop + ngrok dalam satu perintah
+docs/DEPLOY.md       Colab / ngrok / Vercel
 scripts/prepare_models.py   unduh & konversi model
 tests/               pytest (29 test, jalan tanpa model)
 docs/MODELS.md       panduan model & benchmark
 ```
 
-## 9. Protokol WebSocket (kalau mau bikin klien sendiri)
+## 10. Protokol WebSocket (kalau mau bikin klien sendiri)
+
+Server membuka **CORS** (semua origin, tanpa kredensial) supaya UI bisa di-host terpisah dari server.
 
 Kirim: `{"type":"start","mode":"mic"}`, lalu frame **biner PCM16 mono 16 kHz**, lalu `{"type":"stop"}`.
 Terima: `ready`, `partial`, `final`, `bookmark`, `saved`, `stopped`, `error`.
 
-## 10. Batasan yang perlu diketahui
+## 11. Batasan yang perlu diketahui
 
 - Whisper **bukan** model streaming sejati; teks muncul setelah ±0,4–0,9 detik jeda bicara. Untuk latensi <300 ms, pakai NeMo cache-aware streaming (lihat docs).
 - Arab dialek berat (bukan fusha) dan suara berisik menurunkan akurasi — perbaiki di sisi audio.
 - NLLB cenderung harfiah; LLM lokal lebih enak dibaca tapi butuh sumber daya lebih.
 - Rekaman panjang sangat bergantung pada disiplin memori; satu sesi 2 jam masih aman (audio tidak disimpan, hanya teks).
 
-## 11. Test
+## 12. Test
 
 ```bash
 pip install pytest httpx

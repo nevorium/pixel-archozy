@@ -1,0 +1,4 @@
+# Tambahan untuk tunnel + Colab (tidak wajib untuk pemakaian lokal)
+pyngrok>=7.1
+# jupyter/colab sudah menyediakannya, ini untuk jaga-jaga
+requests>=2.31

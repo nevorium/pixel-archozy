@@ -9,6 +9,7 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -42,6 +43,19 @@ app = FastAPI(
     description="Transkrip & terjemah kajian kitab real-time, lokal",
     version="1.0.0",
     lifespan=lifespan,
+)
+
+# UI boleh di-host terpisah (mis. Vercel) dan memanggil server ini via ngrok/domain
+# sendiri. Karena itu API dibuka lintas-origin. Tidak ada kredensial yang dikirim,
+# jadi `allow_credentials` tetap False (syarat pemakaian wildcard "*").
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
+    max_age=600,
 )
 
 _settings = get_settings()
@@ -106,6 +120,8 @@ async def health() -> dict:
         "translator": tr.info() if tr else None,
         "sessions_active": _active_sessions,
         "uptime_s": round(time.time() - STARTED_AT, 1),
+        "ws": "/ws",
+        "cors": "*",
     }
 
 

@@ -60,6 +60,21 @@
               <li><b>2</b> Tekan <b>Mulai</b> saat syekh mulai bicara.</li>
               <li><b>3</b> Selesai — catatan siap diunduh sebagai Markdown/SRT.</li>
             </ol>
+            <div class="connect-box" id="connectBox" hidden>
+              <div class="connect-head">
+                <b>Sambungkan ke server rekam</b>
+                <span class="muted small">UI ini belum punya backend Whisper sendiri. Jalankan server di Colab/laptop, lalu tempel URL ngrok-nya.</span>
+              </div>
+              <div class="connect-row">
+                <input id="backendInput" class="url-input" type="url" inputmode="url" placeholder="https://xxxx-xx-xx-xx-xx.ngrok-free.app" spellcheck="false" autocomplete="off" />
+                <button class="btn primary" id="btnConnect">Sambungkan</button>
+              </div>
+              <div class="connect-foot">
+                <span id="connectStatus" class="muted small">Backend sekarang: <span id="connectTarget">belum diatur</span></span>
+                <button class="btn tiny ghost" id="btnConnectDemo">Coba demo tanpa server</button>
+              </div>
+            </div>
+
             <div class="empty-actions">
               <button class="btn primary lg" id="btnStartHero">
                 <svg viewBox="0 0 24 24" class="ic"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
@@ -217,6 +232,16 @@
     </div>
 
     <div class="field">
+      <span>Server rekam (backend)</span>
+      <input id="backendInputDrawer" class="url-input" type="url" inputmode="url" placeholder="https://xxxx.ngrok-free.app" spellcheck="false" autocomplete="off" />
+      <div class="exports">
+        <button class="btn tiny" id="btnSaveBackend">Simpan &amp; uji</button>
+        <button class="btn tiny ghost" id="btnResetBackend">Pakai server bawaan</button>
+      </div>
+      <small>Kosongkan untuk memakai server yang sama dengan halaman ini (mode lokal). Isi URL ngrok bila UI ini di-host terpisah (mis. Vercel) dari server Colab.</small>
+    </div>
+
+    <div class="field">
       <span>Instal sebagai aplikasi</span>
       <p class="muted small">Di Chrome/Edge: menu ⋮ → “Install app”. Di iPhone: Share → “Add to Home Screen”.</p>
     </div>
@@ -225,6 +250,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="/config.js"></script>
 <script src="/app.js" type="module"></script>
 </body>
 </html>

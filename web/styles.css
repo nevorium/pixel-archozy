@@ -221,6 +221,23 @@ body.is-recording .rec-square { border-radius: 2px; }
 .tips ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.75; color: #b0a48f; }
 .tips li::marker { color: var(--gold-2); }
 
+/* ---------------- kotak sambungkan backend ---------------- */
+.connect-box {
+  margin: 4px 0 22px; padding: 14px 16px; text-align: left;
+  border: 1px solid rgba(245, 201, 123, 0.28); border-radius: 14px;
+  background: linear-gradient(180deg, rgba(245, 201, 123, 0.07), rgba(245, 201, 123, 0.02));
+}
+.connect-head { display: grid; gap: 4px; margin-bottom: 10px; }
+.connect-head b { font-size: 13.5px; }
+.connect-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.connect-row input { flex: 1; min-width: 200px; }
+.connect-foot { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 9px; flex-wrap: wrap; }
+.url-input {
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 13px; outline: none; width: 100%;
+}
+.url-input:focus { border-color: var(--line-strong); }
+
 /* ---------------- arsip ---------------- */
 .view-archive { grid-template-columns: 1fr; padding: clamp(12px, 2.4vw, 26px); gap: 16px; align-content: start; }
 .archive-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
