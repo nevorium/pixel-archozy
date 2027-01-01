@@ -1,0 +1,12 @@
+{
+  "name": "Archozy — Transkrip & Terjemah Kajian Kitab",
+  "short_name": "Archozy",
+  "description": "Transkrip Arab real-time dan terjemahan Indonesia untuk kajian kitab, diproses lokal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#12100e",
+  "theme_color": "#12100e",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
