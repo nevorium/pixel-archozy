@@ -164,6 +164,16 @@ ngrok config add-authtoken TOKEN_NGROK_KAMU
 ngrok http 8000
 ```
 
+### `health` menunjukkan `"hotwords": false`
+
+Artinya `faster-whisper` yang terpasang (< 1.1.0) belum punya parameter `hotwords`, sehingga istilah kajian hanya dibantu lewat `initial_prompt`. Perbaiki di sel baru:
+
+```python
+!pip install -q -U "faster-whisper>=1.1.0"
+```
+
+lalu jalankan ulang sel server. `curl /api/health` harus menampilkan `"hotwords": true`.
+
 ### Server sehat tapi UI "tidak bisa tersambung"
 
 - Pastikan authtoken ngrok valid dan **hanya satu agen** online (kuota gratis = 1 sesi).
