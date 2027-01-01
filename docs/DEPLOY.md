@@ -147,6 +147,8 @@ Agen ngrok baru menolak field `schemes` yang dikirim `pyngrok.connect()` saat `b
 
 Notebook (`sel 6`) dan `scripts/serve_ngrok.py` sudah memakai helper ini; tidak ada yang perlu diubah. Kalau ingin memaksa versi lain: `ARCHOZY_NGROK_VERSION=3.12.1`.
 
+Helper ini juga menoleransi perbedaan API pyngrok (7.x: `get_ngrok_bin(config)`, 9.x: `installer.get_ngrok_bin()` dan `install_ngrok(ngrok_path, ngrok_version=...)`), jadi jangan menurunkan versi pyngrok secara manual.
+
 Manual, kalau mau langsung tanpa helper:
 
 ```python

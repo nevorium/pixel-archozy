@@ -99,46 +99,96 @@ def _log(msg: str) -> None:
     print(f"▸ {msg}", flush=True)
 
 
+def _is_exec(path) -> bool:
+    """True bila ``path`` menunjuk berkas yang bisa dijalankan."""
+    return bool(path) and os.path.isfile(str(path)) and os.access(str(path), os.X_OK)
+
+
 def _ngrok_binary() -> str:
-    """Lokasi binary ``ngrok``; diunduh lewat pyngrok bila belum ada."""
-    from pyngrok import ngrok as _ngrok
+    """Lokasi binary ``ngrok`` versi default pyngrok (diunduh bila belum ada).
 
-    return _ngrok.get_ngrok_bin()
-
-
-def _install_agent(version: str) -> str:
-    """Pasang agen ngrok versi tertentu (untuk jalur cadangan) dan kembalikan path."""
+    API pyngrok berubah antar versi (7.x/8.x vs 9.x), jadi beberapa bentuk
+    pemanggilan dicoba satu per satu.
+    """
     from pyngrok import conf, installer
 
     cfg = conf.get_default()
-    try:  # pyngrok 7.x
+    path = str(getattr(cfg, "ngrok_path", "") or "")
+    if _is_exec(path):
+        return path
+
+    attempts = (
+        lambda: installer.get_ngrok_bin(),  # pyngrok >= 8
+        lambda: installer.get_ngrok_bin(cfg),  # pyngrok 7.x
+        lambda: installer.install_ngrok(path, ngrok_version=getattr(cfg, "ngrok_version", None)),
+        lambda: installer.install_ngrok(path),
+    )
+    last_error: Exception | None = None
+    for attempt in attempts:
+        try:
+            out = attempt()
+        except TypeError:
+            continue
+        except Exception as exc:  # unduhan gagal (mis. tanpa internet)
+            raise RuntimeError(f"gagal menyiapkan binary ngrok: {exc}") from exc
+        for candidate in (out, path, str(getattr(cfg, "ngrok_path", "") or "")):
+            if _is_exec(candidate):
+                return str(candidate)
+        last_error = RuntimeError("pyngrok tidak mengembalikan path binary yang valid")
+    raise RuntimeError(
+        f"binary ngrok tidak ditemukan ({last_error or 'API pyngrok tidak dikenal'}). "
+        "Coba: pip install -U pyngrok"
+    )
+
+
+def _install_agent(version: str) -> str:
+    """Pasang agen ngrok versi tertentu (jalur cadangan) dan kembalikan path."""
+    import tempfile
+
+    from pyngrok import conf, installer
+
+    cfg = conf.get_default()
+    try:
         cfg.ngrok_version = version
     except Exception:
         pass
 
-    path = None
-    for kwargs in (
-        {"ngrok_version": version, "force": True},
-        {"version": version, "force": True},
-        {"ngrok_version": version},
-        {},
-    ):
+    target = os.path.join(tempfile.gettempdir(), f"ngrok-{version}")
+    attempts = (
+        lambda: installer.install_ngrok(target, ngrok_version=version),  # pyngrok 9.x
+        lambda: installer.install_ngrok(target, ngrok_version=version, force=True),
+        lambda: installer.install_ngrok(ngrok_version=version, force=True),  # pyngrok 7.x
+        lambda: installer.install_ngrok(version=version, force=True),
+        lambda: _install_agent_via_ngrok(cfg, version),
+    )
+    for attempt in attempts:
         try:
-            path = installer.install_ngrok(**kwargs)  # type: ignore[arg-type]
-            break
+            out = attempt()
         except TypeError:
             continue
-        except Exception as exc:  # unduhan gagal (mis. tanpa internet)
+        except Exception as exc:
             _log(f"gagal unduh agen ngrok {version}: {exc}")
             break
-    if path:
-        try:
-            cfg.ngrok_path = str(path)
-        except Exception:
-            pass
+        for candidate in (out, target, str(getattr(cfg, "ngrok_path", "") or "")):
+            if _is_exec(candidate):
+                try:
+                    cfg.ngrok_path = str(candidate)
+                except Exception:
+                    pass
+                return str(candidate)
+    raise RuntimeError(
+        f"agen ngrok {version} tidak bisa dipasang. "
+        "Coba versi lain: ARCHOZY_NGROK_VERSION=3.12.1, atau jalankan `ngrok http 8000` manual."
+    )
+
+
+def _install_agent_via_ngrok(cfg, version: str):
+    """API tingkat tinggi pyngrok 9.x: ``ngrok.install_ngrok(config)``."""
     from pyngrok import ngrok as _ngrok
 
-    return str(path or _ngrok.get_ngrok_bin())
+    cfg.ngrok_version = version
+    _ngrok.install_ngrok(cfg)
+    return cfg.ngrok_path
 
 
 def _cli_tunnel(binary: str, port: int, token: str, timeout: float = 45.0) -> Tunnel:
