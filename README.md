@@ -152,7 +152,7 @@ python scripts/serve_ngrok.py --preset turbo
 
 URL backend tersimpan di browser (localStorage), bisa juga dipaksa lewat `?backend=...` atau `web/config.js`. Tanpa server, UI tetap hidup: arsip kosong + **demo jalan langsung di browser**.
 
-Redeploy UI: `vercel --prod` dari root repo (proyek Vercel sudah di-set *Root Directory* `web`).
+Redeploy UI: `vercel --prod` dari root repo (proyek Vercel: *Root Directory* `web`, *Output Directory* `out`).
 
 ## 7. Konfigurasi
 

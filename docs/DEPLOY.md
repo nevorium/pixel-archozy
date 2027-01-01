@@ -85,7 +85,10 @@ Proyek: **fushawhisper** → `https://fushawhisper.vercel.app`
 
 Repo sudah disiapkan untuk deploy statis:
 
-- `web/vercel.json` → tanpa build, hanya header cache; **Root Directory proyek = `web`**.
+- `web/vercel.json` → hanya `cleanUrls` + header cache (tanpa build).
+- **Root Directory proyek = `web`**, **Output Directory = `out`**, dan Build Command menyalin folder apa adanya:
+  `mkdir -p out && for f in *; do [ "$f" != out ] && cp -r "$f" out/; done`
+  (tanpa build command, `vercel build` tidak mengumpulkan berkas sama sekali → deploy kosong).
 - Frontend memakai `web/backend.js` untuk menentukan alamat server (query `?backend=`, localStorage, atau `web/config.js`).
 - Semua permintaan API membawa header `ngrok-skip-browser-warning` supaya tidak kena halaman perantara ngrok.
 - Server Python sudah membuka **CORS** untuk semua origin (tanpa kredensial).
@@ -100,8 +103,19 @@ vercel --prod          # deploy
 
 ### Deploy ulang lewat dashboard
 
-1. Buka proyek **fushawhisper** → *Settings → Build & Development*: **Root Directory = `web`**, Framework **Other**, Build Command kosong, Output Directory kosong.
-2. Hubungkan repo GitHub `nevorium/pixel-archozy` (branch `arena/b4f25f69-pixel-archozy`) agar setiap push otomatis deploy, atau unggah folder `web/` manual.
+1. Buka proyek **fushawhisper** → *Settings → Build & Development*:
+
+   | Kolom | Nilai |
+   | --- | --- |
+   | Framework Preset | **Other** |
+   | Root Directory | `web` |
+   | Build Command | `mkdir -p out && for f in *; do [ "$f" != out ] && cp -r "$f" out/; done` |
+   | Output Directory | `out` |
+   | Install Command | `echo 'no dependencies'` |
+
+2. Di *Settings → Git* hubungkan `nevorium/pixel-archozy` (branch `arena/b4f25f69-pixel-archozy`) supaya tiap push otomatis deploy. Untuk deploy manual tanpa Git, jalankan `vercel --prod` dari root repo (pengaturan di atas tetap dipakai) — atau drag-and-drop folder `web/` di dashboard (tanpa build command).
+
+> Sudah terpasang: `https://fushawhisper.vercel.app` (alias produksi, commit `2634612`).
 
 ### Ingin backend default tanpa mengetik URL?
 
