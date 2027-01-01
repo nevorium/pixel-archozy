@@ -60,9 +60,14 @@ def main() -> int:
         return 2
 
     try:
-        from pyngrok import conf, ngrok
+        from scripts.tunnel import close_all, open_tunnel
     except Exception:
-        print("! pyngrok belum terpasang:  pip install pyngrok", file=sys.stderr)
+        from tunnel import close_all, open_tunnel  # dijalankan dari folder scripts/
+
+    try:
+        import pyngrok  # noqa: F401
+    except Exception:
+        print("! pyngrok belum terpasang:  pip install -r requirements-tunnel.txt", file=sys.stderr)
         return 2
 
     env = os.environ.copy()
@@ -81,7 +86,7 @@ def main() -> int:
     def shutdown(*_a):
         print("\n▸ berhenti…")
         try:
-            ngrok.kill()
+            close_all()
         except Exception:
             pass
         server.terminate()
@@ -93,13 +98,17 @@ def main() -> int:
     if not wait_health(args.port):
         print("! Server belum lapor siap (model mungkin masih diunduh). Tunnel tetap dibuka.", file=sys.stderr)
 
-    conf.get_default().auth_token = token
     try:
-        ngrok.kill()  # bersihkan tunnel lama
+        close_all()  # bersihkan tunnel lama
     except Exception:
         pass
-    tunnel = ngrok.connect(args.port, "http", bind_tls=True)
-    url = tunnel.public_url.replace("http://", "https://")
+    try:
+        tunnel = open_tunnel(args.port, token)
+    except RuntimeError as exc:
+        print(f"! gagal membuka tunnel:\n{exc}", file=sys.stderr)
+        server.terminate()
+        return 3
+    url = tunnel.url
 
     print("\n" + "=" * 74)
     print("URL aplikasi      :", url)

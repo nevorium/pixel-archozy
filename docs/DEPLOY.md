@@ -129,6 +129,48 @@ Lalu deploy ulang. Pengguna masih bisa menimpanya lewat menu Pengaturan (disimpa
 
 ---
 
+## Troubleshooting: tunnel ngrok
+
+### `field schemes not found in type config.Endpoint` (paling sering)
+
+```
+PyngrokNgrokHTTPError: ngrok client exception, API returned 400:
+{"error_code":103,...,"msg":"invalid endpoint configuration",
+ "details":{"err":"yaml: unmarshal errors:\n line 1: field schemes not found in type config.Endpoint"}}
+```
+
+Agen ngrok baru menolak field `schemes` yang dikirim `pyngrok.connect()` saat `bind_tls=True`. `scripts/tunnel.py` menanganinya otomatis dengan tiga jalur berurutan:
+
+1. **CLI agen langsung** — `ngrok http <port> --log stdout` (URL dibaca dari log).
+2. **pyngrok** — `ngrok.connect(port, "http")` tanpa `bind_tls`.
+3. **Agen versi lama** — `pyngrok.install_ngrok(ngrok_version="3.19.1", force=True)`, ulangi jalur 1.
+
+Notebook (`sel 6`) dan `scripts/serve_ngrok.py` sudah memakai helper ini; tidak ada yang perlu diubah. Kalau ingin memaksa versi lain: `ARCHOZY_NGROK_VERSION=3.12.1`.
+
+Manual, kalau mau langsung tanpa helper:
+
+```python
+from pyngrok import installer, conf, ngrok
+conf.get_default().ngrok_path = installer.install_ngrok(ngrok_version="3.19.1", force=True)
+conf.get_default().auth_token = "TOKEN_NGROK_KAMU"
+print(ngrok.connect(8000, "http").public_url)      # tanpa bind_tls / schemes
+```
+
+```bash
+# atau murni binary ngrok (paling tahan versi)
+ngrok config add-authtoken TOKEN_NGROK_KAMU
+ngrok http 8000
+```
+
+### Server sehat tapi UI "tidak bisa tersambung"
+
+- Pastikan authtoken ngrok valid dan **hanya satu agen** online (kuota gratis = 1 sesi).
+- URL ngrok gratis **berubah** setiap runtime dijalankan ulang → tempel ulang di kotak *Sambungkan*.
+- Buka URL ngrok langsung di tab baru: kalau muncul halaman peringatan ngrok, itu normal; Archozy mengirim `ngrok-skip-browser-warning` untuk API-nya.
+- `curl https://<ngrok>/api/health` harus mengembalikan `{"ok": true, "warm": true}`.
+
+---
+
 ## Batasan & catatan keamanan
 
 - Server rekam **tanpa autentikasi**. Siapa pun yang tahu URL ngrok dapat mengirim audio dan membaca arsip. Untuk pemakaian pribadi ini biasanya cukup; kalau dipakai rame-rame, tambahkan `.htpasswd`/Cloudflare Access, atau jalankan ngrok dengan `--basic-auth`.
