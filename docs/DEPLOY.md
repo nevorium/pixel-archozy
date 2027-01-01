@@ -85,7 +85,7 @@ Proyek: **fushawhisper** → `https://fushawhisper.vercel.app`
 
 Repo sudah disiapkan untuk deploy statis:
 
-- `vercel.json` → `outputDirectory: "web"`, tanpa build.
+- `web/vercel.json` → tanpa build, hanya header cache; **Root Directory proyek = `web`**.
 - Frontend memakai `web/backend.js` untuk menentukan alamat server (query `?backend=`, localStorage, atau `web/config.js`).
 - Semua permintaan API membawa header `ngrok-skip-browser-warning` supaya tidak kena halaman perantara ngrok.
 - Server Python sudah membuka **CORS** untuk semua origin (tanpa kredensial).
@@ -100,7 +100,7 @@ vercel --prod          # deploy
 
 ### Deploy ulang lewat dashboard
 
-1. Buka proyek **fushawhisper** → *Settings → Build & Development*: Framework **Other**, Build Command **kosong**, Output Directory **web**.
+1. Buka proyek **fushawhisper** → *Settings → Build & Development*: **Root Directory = `web`**, Framework **Other**, Build Command kosong, Output Directory kosong.
 2. Hubungkan repo GitHub `nevorium/pixel-archozy` (branch `arena/b4f25f69-pixel-archozy`) agar setiap push otomatis deploy, atau unggah folder `web/` manual.
 
 ### Ingin backend default tanpa mengetik URL?
