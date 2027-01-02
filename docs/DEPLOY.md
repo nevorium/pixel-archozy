@@ -29,7 +29,7 @@ Tiga cara pemakaian:
 ## A. Google Colab (GPU gratis)
 
 1. Buka notebook: `colab/Archozy_Colab.ipynb`
-   - Dari GitHub: `https://colab.research.google.com/github/nevorium/pixel-archozy/blob/arena/b4f25f69-pixel-archozy/colab/Archozy_Colab.ipynb`
+   - Dari GitHub: `https://colab.research.google.com/github/nevorium/pixel-archozy/blob/main/colab/Archozy_Colab.ipynb`
    - Atau unggah berkasnya ke <https://colab.research.google.com> (File → Upload notebook).
 2. **Runtime → Change runtime type → T4 GPU**.
 3. Isi `NGROK_AUTHTOKEN` (gratis di <https://dashboard.ngrok.com/get-started/your-authtoken>).
@@ -113,7 +113,7 @@ vercel --prod          # deploy
    | Output Directory | `out` |
    | Install Command | `echo 'no dependencies'` |
 
-2. Di *Settings → Git* hubungkan `nevorium/pixel-archozy` (branch `arena/b4f25f69-pixel-archozy`) supaya tiap push otomatis deploy. Untuk deploy manual tanpa Git, jalankan `vercel --prod` dari root repo (pengaturan di atas tetap dipakai) — atau drag-and-drop folder `web/` di dashboard (tanpa build command).
+2. Di *Settings → Git* hubungkan `nevorium/pixel-archozy` (branch `main`) supaya tiap push otomatis deploy. Untuk deploy manual tanpa Git, jalankan `vercel --prod` dari root repo (pengaturan di atas tetap dipakai) — atau drag-and-drop folder `web/` di dashboard (tanpa build command).
 
 > Sudah terpasang: `https://fushawhisper.vercel.app` (alias produksi, commit `2634612`).
 

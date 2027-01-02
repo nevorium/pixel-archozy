@@ -1,6 +1,6 @@
 # Archozy — Transkrip & Terjemah Kajian Kitab (real-time, 100% lokal)
 
-[![Buka di Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/nevorium/pixel-archozy/blob/arena/b4f25f69-pixel-archozy/colab/Archozy_Colab.ipynb)
+[![Buka di Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/nevorium/pixel-archozy/blob/main/colab/Archozy_Colab.ipynb)
 [![UI Vercel](https://img.shields.io/badge/UI-fushawhisper.vercel.app-black)](https://fushawhisper.vercel.app)
 
 Dengarkan syekh bicara Arab → **teks Arab muncul langsung**, di bawahnya **terjemahan Indonesia**, lalu semuanya tersimpan sebagai catatan yang bisa diunduh (Markdown / SRT / teks).
