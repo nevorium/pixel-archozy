@@ -159,8 +159,11 @@ async def api_settings(payload: dict) -> dict:
         "target_lang": str,
         "translator": str,
         "ollama_model": str,
+        "llm_url": str,
+        "llm_model": str,
         "language": str,
         "end_silence_ms": int,
+        "max_segment_ms": int,
         "partial_ms": int,
         "translate_partials": bool,
     }
@@ -176,13 +179,26 @@ async def api_settings(payload: dict) -> dict:
                 v = str(v)
             setattr(_settings, k, v)
             changed[k] = v
+    if "asr_preset" in changed:
+        # Preset menentukan model + timing segmentasi (mis. kitab: 700 ms).
+        # Nilai yang tidak dikirim eksplisit ikut preset baru.
+        preset = _settings.preset()
+        if "end_silence_ms" not in changed:
+            _settings.end_silence_ms = int(
+                preset.get("end_silence_ms", config.DEFAULT_END_SILENCE_MS)
+            )
+        if "max_segment_ms" not in changed:
+            _settings.max_segment_ms = int(
+                preset.get("max_segment_ms", config.DEFAULT_MAX_SEGMENT_MS)
+            )
     if "asr_preset" in changed or "language" in changed:
         with _runtime_lock:
             _runtime["engine"] = None
             _runtime["translator"] = None
             _runtime["warm"] = False
         _warmup_async()
-    if "translator" in changed or "target_lang" in changed or "ollama_model" in changed:
+    if ("translator" in changed or "target_lang" in changed
+            or "ollama_model" in changed or "llm_url" in changed or "llm_model" in changed):
         with _runtime_lock:
             _runtime["translator"] = None
         _warmup_async()

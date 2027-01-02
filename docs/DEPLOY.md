@@ -164,6 +164,27 @@ ngrok config add-authtoken TOKEN_NGROK_KAMU
 ngrok http 8000
 ```
 
+### Penerjemah LLM 7B lokal (opsional, paling akurat)
+
+Jalur ini memakai API OpenAI-compatible, jadi bisa dilayani llama.cpp / vLLM / LM Studio / Ollama `/v1`:
+
+```bash
+pip install -r requirements-llm.txt
+python scripts/serve_llm.py --hf-repo bartowski/Qwen2.5-7B-Instruct-GGUF \
+    --hf-file Qwen2.5-7B-Instruct-Q4_K_M.gguf      # unduh ±4,7 GB + jalankan di :8080
+
+ARCHOZY_TRANSLATOR=llm ARCHOZY_LLM_URL=http://127.0.0.1:8080 \
+    python -m uvicorn server.main:app --port 8000
+```
+
+Di Colab sudah disiapkan **sel 6b** yang melakukan ini otomatis (set `TRANSLATOR = "llm"` di sel 1). Cek kesiapannya:
+
+```bash
+curl -s http://127.0.0.1:8080/v1/models | head -c 200
+```
+
+Kalau `/api/health` menampilkan `"translator": "llm", "ready": true` berarti aktif. Tanpa GPU, jalankan dengan `--gpu-layers 0` (CPU) — lebih lambat tetapi tetap jalan.
+
 ### `health` menunjukkan `"hotwords": false`
 
 Artinya `faster-whisper` yang terpasang (< 1.1.0) belum punya parameter `hotwords`, sehingga istilah kajian hanya dibantu lewat `initial_prompt`. Perbaiki di sel baru:

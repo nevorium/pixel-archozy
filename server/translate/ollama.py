@@ -12,26 +12,10 @@ import logging
 import time
 
 from ..config import Settings
-from ..glossary import load_glossary, post_edit
 from . import Translator
+from .prompt import build_system, build_user, clean_output, glossary_line
 
 log = logging.getLogger("archozy.translate.ollama")
-
-LANG_NAME = {"id": "Indonesia", "en": "Inggris", "ms": "Melayu"}
-
-SYSTEM = """Kamu adalah penerjemah ahli bahasa Arab untuk kajian kitab klasik (fikih, hadis, tafsir, tauhid) di Indonesia.
-
-Aturan:
-1. Terjemahkan teks Arab menjadi {lang} yang mengalir, natural, dan setia pada makna.
-2. Pertahankan istilah keagamaan memakai ejaan Indonesia baku: hadis, sanad, matan, isnad, sahih, hasan, daif, fikih, tauhid, akidah, salat, wudu, zakat, haji, sunah.
-3. Jangan menambah penjelasan, tafsir, atau catatan apa pun. Hanya terjemahan.
-4. Kalimat bisa terpotong karena berasal dari transkripsi langsung; teruskan maknanya secara wajar.
-5. Jangan menerjemahkan nama diri yang sudah lazim dalam bahasa Arab (Allah, Jibril, Abdullah, Muhammad).
-6. Jika teks tidak mengandung bahasa Arab yang bermakna, balas dengan satu kata: KOSONG.
-
-Istilah penting:
-{glossary}
-"""
 
 
 class OllamaTranslator(Translator):
@@ -42,10 +26,9 @@ class OllamaTranslator(Translator):
         self.settings = settings
         self.url = settings.ollama_url.rstrip("/")
         self.model = settings.ollama_model
-        self.lang = LANG_NAME.get(settings.target_lang, "Indonesia")
-        g = load_glossary()
-        terms = g.get("terms", [])[:40]
-        self.glossary = "; ".join(f"{t['ar']}={t['id']}" for t in terms if t.get("id"))
+        self.lang = settings.target_lang
+        self.glossary = glossary_line()
+        self.system = build_system(settings.target_lang, self.glossary)
         self._stats = {"calls": 0, "sec": 0.0}
         try:
             import httpx
@@ -80,17 +63,11 @@ class OllamaTranslator(Translator):
             return ""
         if self._httpx is None:
             return ""
-        system = SYSTEM.format(lang=self.lang, glossary=self.glossary)
-        user = text
-        if context:
-            ctx = "\n".join(c.strip() for c in context if c and c.strip())[-500:]
-            if ctx:
-                user = f"[Konteks sebelumnya]\n{ctx}\n\n[Terjemahkan ini]\n{text}"
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
+                {"role": "system", "content": self.system},
+                {"role": "user", "content": build_user(text, context)},
             ],
             "stream": False,
             "options": {"temperature": 0.15, "top_p": 0.9, "num_predict": 320, "repeat_penalty": 1.05},
@@ -105,10 +82,4 @@ class OllamaTranslator(Translator):
             return ""
         self._stats["calls"] += 1
         self._stats["sec"] += time.perf_counter() - t0
-        if out.upper().startswith("KOSONG"):
-            return ""
-        for prefix in ("Terjemahan:", "**Terjemahan:**", "```"):
-            if out.startswith(prefix):
-                out = out[len(prefix):].strip()
-        out = out.strip().strip("`").strip()
-        return post_edit(out, self.settings.target_lang)
+        return clean_output(out, self.settings.target_lang)
