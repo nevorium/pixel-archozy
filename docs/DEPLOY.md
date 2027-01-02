@@ -29,7 +29,7 @@ Tiga cara pemakaian:
 ## A. Google Colab (GPU gratis)
 
 1. Buka notebook: `colab/Archozy_Colab.ipynb`
-   - Dari GitHub: `https://colab.research.google.com/github/nevorium/pixel-archozy/blob/arena/b4f25f69-pixel-archozy/colab/Archozy_Colab.ipynb`
+   - Dari GitHub: `https://colab.research.google.com/github/nevorium/pixel-archozy/blob/main/colab/Archozy_Colab.ipynb`
    - Atau unggah berkasnya ke <https://colab.research.google.com> (File → Upload notebook).
 2. **Runtime → Change runtime type → T4 GPU**.
 3. Isi `NGROK_AUTHTOKEN` (gratis di <https://dashboard.ngrok.com/get-started/your-authtoken>).
@@ -113,7 +113,7 @@ vercel --prod          # deploy
    | Output Directory | `out` |
    | Install Command | `echo 'no dependencies'` |
 
-2. Di *Settings → Git* hubungkan `nevorium/pixel-archozy` (branch `arena/b4f25f69-pixel-archozy`) supaya tiap push otomatis deploy. Untuk deploy manual tanpa Git, jalankan `vercel --prod` dari root repo (pengaturan di atas tetap dipakai) — atau drag-and-drop folder `web/` di dashboard (tanpa build command).
+2. Di *Settings → Git* hubungkan `nevorium/pixel-archozy` (branch `main`) supaya tiap push otomatis deploy. Untuk deploy manual tanpa Git, jalankan `vercel --prod` dari root repo (pengaturan di atas tetap dipakai) — atau drag-and-drop folder `web/` di dashboard (tanpa build command).
 
 > Sudah terpasang: `https://fushawhisper.vercel.app` (alias produksi, commit `2634612`).
 
@@ -126,6 +126,60 @@ window.ARCHOZY_BACKEND = "https://abcd-1234.ngrok-free.app";
 ```
 
 Lalu deploy ulang. Pengguna masih bisa menimpanya lewat menu Pengaturan (disimpan di localStorage browser).
+
+---
+
+## Troubleshooting: tunnel ngrok
+
+### `field schemes not found in type config.Endpoint` (paling sering)
+
+```
+PyngrokNgrokHTTPError: ngrok client exception, API returned 400:
+{"error_code":103,...,"msg":"invalid endpoint configuration",
+ "details":{"err":"yaml: unmarshal errors:\n line 1: field schemes not found in type config.Endpoint"}}
+```
+
+Agen ngrok baru menolak field `schemes` yang dikirim `pyngrok.connect()` saat `bind_tls=True`. `scripts/tunnel.py` menanganinya otomatis dengan tiga jalur berurutan:
+
+1. **CLI agen langsung** — `ngrok http <port> --log stdout` (URL dibaca dari log).
+2. **pyngrok** — `ngrok.connect(port, "http")` tanpa `bind_tls`.
+3. **Agen versi lama** — `pyngrok.install_ngrok(ngrok_version="3.19.1", force=True)`, ulangi jalur 1.
+
+Notebook (`sel 6`) dan `scripts/serve_ngrok.py` sudah memakai helper ini; tidak ada yang perlu diubah. Kalau ingin memaksa versi lain: `ARCHOZY_NGROK_VERSION=3.12.1`.
+
+Helper ini juga menoleransi perbedaan API pyngrok (7.x: `get_ngrok_bin(config)`, 9.x: `installer.get_ngrok_bin()` dan `install_ngrok(ngrok_path, ngrok_version=...)`), jadi jangan menurunkan versi pyngrok secara manual.
+
+Manual, kalau mau langsung tanpa helper:
+
+```python
+from pyngrok import installer, conf, ngrok
+conf.get_default().ngrok_path = installer.install_ngrok(ngrok_version="3.19.1", force=True)
+conf.get_default().auth_token = "TOKEN_NGROK_KAMU"
+print(ngrok.connect(8000, "http").public_url)      # tanpa bind_tls / schemes
+```
+
+```bash
+# atau murni binary ngrok (paling tahan versi)
+ngrok config add-authtoken TOKEN_NGROK_KAMU
+ngrok http 8000
+```
+
+### `health` menunjukkan `"hotwords": false`
+
+Artinya `faster-whisper` yang terpasang (< 1.1.0) belum punya parameter `hotwords`, sehingga istilah kajian hanya dibantu lewat `initial_prompt`. Perbaiki di sel baru:
+
+```python
+!pip install -q -U "faster-whisper>=1.1.0"
+```
+
+lalu jalankan ulang sel server. `curl /api/health` harus menampilkan `"hotwords": true`.
+
+### Server sehat tapi UI "tidak bisa tersambung"
+
+- Pastikan authtoken ngrok valid dan **hanya satu agen** online (kuota gratis = 1 sesi).
+- URL ngrok gratis **berubah** setiap runtime dijalankan ulang → tempel ulang di kotak *Sambungkan*.
+- Buka URL ngrok langsung di tab baru: kalau muncul halaman peringatan ngrok, itu normal; Archozy mengirim `ngrok-skip-browser-warning` untuk API-nya.
+- `curl https://<ngrok>/api/health` harus mengembalikan `{"ok": true, "warm": true}`.
 
 ---
 

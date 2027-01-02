@@ -7,7 +7,7 @@ numpy>=1.24
 webrtcvad>=2.0.10
 
 # --- Mesin ASR utama: Whisper cepat (CTranslate2, jalan CPU/GPU) ---
-faster-whisper>=1.0.3
+faster-whisper>=1.1.0  # >=1.1.0: parameter hotwords (bias istilah kajian)
 
 # --- Penerjemah lokal #1: NLLB-200 (Arab -> Indonesia), int8 di CPU ---
 ctranslate2>=4.0

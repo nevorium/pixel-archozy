@@ -1,6 +1,6 @@
 # Archozy — Transkrip & Terjemah Kajian Kitab (real-time, 100% lokal)
 
-[![Buka di Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/nevorium/pixel-archozy/blob/arena/b4f25f69-pixel-archozy/colab/Archozy_Colab.ipynb)
+[![Buka di Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/nevorium/pixel-archozy/blob/main/colab/Archozy_Colab.ipynb)
 [![UI Vercel](https://img.shields.io/badge/UI-fushawhisper.vercel.app-black)](https://fushawhisper.vercel.app)
 
 Dengarkan syekh bicara Arab → **teks Arab muncul langsung**, di bawahnya **terjemahan Indonesia**, lalu semuanya tersimpan sebagai catatan yang bisa diunduh (Markdown / SRT / teks).
@@ -142,6 +142,8 @@ export NGROK_AUTHTOKEN=xxxxxxxx
 python scripts/serve_ngrok.py --preset turbo
 ```
 
+Tunnel dibuka oleh `scripts/tunnel.py` (CLI `ngrok http` → pyngrok → agen versi lama), jadi error agen ngrok baru seperti `field schemes not found in type config.Endpoint` tidak lagi menghentikan sesi. Rincian & cara manual: [docs/DEPLOY.md → Troubleshooting](docs/DEPLOY.md#troubleshooting-tunnel-ngrok).
+
 ### UI di Vercel
 
 `fushawhisper.vercel.app` hanya menghosting **UI statis** (Vercel tidak bisa menjalankan Whisper). Alur pakainya:
@@ -216,9 +218,10 @@ server/
 web/                 UI (tanpa build step): index.html, app.js, backend.js, config.js, styles.css, worklet.js
 colab/               notebook Colab (server GPU + tunnel ngrok)
 scripts/serve_ngrok.py   laptop + ngrok dalam satu perintah
+scripts/tunnel.py    buka tunnel ngrok tahan bentrok versi (CLI → pyngrok → agen lama)
 docs/DEPLOY.md       Colab / ngrok / Vercel
 scripts/prepare_models.py   unduh & konversi model
-tests/               pytest (29 test, jalan tanpa model)
+tests/               pytest (37 test, jalan tanpa model & tanpa jaringan)
 docs/MODELS.md       panduan model & benchmark
 ```
 
