@@ -188,8 +188,10 @@
     <label class="field">
       <span>Preset model ASR</span>
       <select id="selPreset">
-        <option value="turbo">turbo — large-v3-turbo (seimbang, disarankan)</option>
+        <option value="auto">auto — GPU: large-v3, CPU: large-v3-turbo (disarankan)</option>
+        <option value="kitab">kitab — large-v3 + jeda 700 ms (bacaan kitab cepat)</option>
         <option value="accurate">accurate — large-v3 (paling akurat)</option>
+        <option value="turbo">turbo — large-v3-turbo (cepat, akurasi di bawah large-v3)</option>
         <option value="balanced">balanced — medium (laptop pas-pasan)</option>
         <option value="fast">fast — small (paling ringan)</option>
       </select>
@@ -200,8 +202,9 @@
       <span>Penerjemah</span>
       <select id="selTranslator">
         <option value="auto">auto (pilih terbaik yang tersedia)</option>
+        <option value="llm">LLM lokal 7B (llama.cpp/vLLM/Ollama /v1) — paling akurat</option>
         <option value="nllb">NLLB-200 — cepat &amp; hemat</option>
-        <option value="ollama">LLM lokal (Ollama) — paling paham konteks</option>
+        <option value="ollama">LLM lokal (Ollama) — paham konteks</option>
         <option value="none">tanpa terjemahan</option>
       </select>
     </label>

@@ -21,9 +21,36 @@ python -m server.cli bench rekaman-uji.m4a --preset accurate
 | Model | Ukuran unduh | Arab (fusha, audio bersih) | RTF CPU 8 core (int8) | RTF GPU (RTX 3060) | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | `large-v3` | ± 3,1 GB | paling akurat di keluarga Whisper | ≈ 0,8–1,3 | ≈ 0,05–0,1 | pakai kalau ada GPU |
-| `large-v3-turbo` | ± 1,6 GB | hampir sebaik v3, sedikit lebih sering salah di istilah langka | ≈ 0,25–0,45 | ≈ 0,03–0,06 | **default Archozy** |
+| `large-v3-turbo` | ± 1,6 GB | decoder distilasi: cepat, lebih sering salah di istilah langka | ≈ 0,25–0,45 | ≈ 0,03–0,06 | dipakai `auto` saat CPU, atau preset `turbo` |
 | `medium` | ± 1,5 GB | cukup; lebih sering salah pada harakat/istilah | ≈ 0,15–0,3 | ≈ 0,02 | laptop 4 core |
 | `small` | ± 480 MB | kasar, hanya untuk gist | ≈ 0,08–0,15 | — | perangkat sangat lemah |
+
+**Untuk bacaan kitab cepat, `large-v3` penuh hampir selalu lebih baik daripada `turbo`.** Preset `kitab` melakukan tiga hal sekaligus: model besar, jeda 700 ms (pembaca kitab tidak berhenti 0,42 detik), dan segmen maksimum 16 detik supaya satu kalimat utuh.
+
+Kalau masih kurang, **jangan menebak — ukur**:
+
+```bash
+# rekam 1–2 menit bacaan, buat transkrip manualnya, lalu bandingkan
+python scripts/bench_asr.py --audio rekam.m4a --ref transkrip-manual.txt \
+    --models large-v3-turbo,large-v3,models/whisper-ar-finetuned
+```
+
+Keluarannya WER (kata salah), CER (karakter salah), dan RTF (kecepatan) per model, dihitung pada teks ternormalisasi (tanpa harakat, varian alif/ya diseragamkan) — adil untuk dibandingkan. Pemenangnya dipakai lewat:
+
+```bash
+export ARCHOZY_ASR_MODEL=models/whisper-ar-finetuned
+export ARCHOZY_ASR_PRESET=kitab
+```
+
+Kandidat model fine-tune (unduh + konversi otomatis ke CTranslate2):
+
+```bash
+python scripts/prepare_models.py --list-asr
+python scripts/prepare_models.py --asr-hf Abu-Dju/whisper-large-v3-ar     # Qur'an + Hadis + MSA
+python scripts/prepare_models.py --asr-hf wasimlhr/whisper-quran-v1       # khusus bacaan Qur'an
+```
+
+Laporan model card: `Abu-Dju/whisper-large-v3-ar` mencatat WER Qur'an ≈ 0,33% vs 3,50% untuk `large-v3` zero-shot, dan MSA broadcast ≈ 9,52% vs 10,85%. **Tetapi** model yang kuat di bacaan ayat belum tentu unggul di prosa fikih berharakat seperti Fath al-Khabir — karena itu `bench_asr.py` ada.
 
 Hal yang perlu diketahui:
 

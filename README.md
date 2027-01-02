@@ -47,19 +47,32 @@ Ringkasnya — semua bisa diganti dari menu **⚙ Pengaturan** tanpa restart:
 
 | Preset | Model | Kapan dipakai | Real-time di |
 | --- | --- | --- | --- |
-| `turbo` **(default)** | Whisper **large-v3-turbo**, int8 | pilihan terbaik untuk kajian harian: akurasi mendekati large-v3, ~5–6× lebih cepat | CPU modern (8 core+) & GPU apa pun |
-| `accurate` | Whisper **large-v3**, int8/float16 | kitab dengan istilah padat, audio bersih; paling akurat di keluarga Whisper | GPU NVIDIA 6 GB+ (CPU kuat masih bisa, RTF ~0,5–1) |
+| `auto` **(default)** | GPU → **large-v3**, CPU → **large-v3-turbo** | otomatis: tak perlu memilih; GPU dapat model penuh, CPU dapat yang cepat | semua perangkat |
+| `kitab` | Whisper **large-v3** + jeda 700 ms | **bacaan kitab cepat** (Fath al-Khabir dll): kalimat tidak terpotong, akurasi tertinggi | GPU NVIDIA 6 GB+ (CPU kuat: RTF ~0,5–1) |
+| `accurate` | Whisper **large-v3**, int8/float16 | audio bersih, istilah padat; paling akurat di keluarga Whisper | GPU NVIDIA 6 GB+ |
+| `turbo` | Whisper **large-v3-turbo**, int8 | kecepatan maksimal; **model distilasi** — akurasi Arab di bawah large-v3 | CPU modern 8 core+ |
 | `balanced` | Whisper **medium**, int8 | laptop/HP mini PC pas-pasan | CPU 4 core |
 | `fast` | Whisper **small**, int8 | perangkat sangat terbatas, akurasi turun | CPU 2 core |
 
-Untuk **terjemahan** ada dua jalur lokal:
+> **Soal akurasi:** `large-v3-turbo` bukan versi "lebih baru" dari `large-v3`, tapi **versi yang dipangkas** (decoder distilasi). Kalau akurasi Arab terasa kurang, naikkan ke `kitab`/`accurate` — itu lonjakan terbesar sebelum menyentuh model fine-tune.
+
+Untuk **terjemahan** ada tiga jalur lokal:
 
 | Penerjemah | Plus | Minus |
 | --- | --- | --- |
-| **NLLB-200-distilled-600M** (int8, CPU) | cepat (≈0,1–0,3 s/kalimat), konsisten, tidak “ngarang” | kadang kaku, istilah kitab perlu glossary |
-| **LLM lokal via Ollama** (mis. `qwen2.5:7b-instruct`) | paling paham konteks & istilah, mengikuti glossary | butuh RAM/VRAM besar, 0,3–2 s/kalimat |
+| **NLLB-200-distilled-600M** (int8, CPU) | cepat (≈0,1–0,3 s/kalimat), konsisten, tidak “ngarang” | kadang kaku, istilah kitab perlu glossary — **kualitas terendah dari ketiganya** |
+| **LLM lokal 7B via llama.cpp** (`llm`) | kualitas paling mendekati penerjemah manusia; paham konteks & glossary | butuh unduhan ±4–5 GB, 1–3 s/kalimat di GPU T4 |
+| **LLM lokal via Ollama** (`ollama`) | sama seperti di atas, lebih mudah dipasang di laptop | 0,3–2 s/kalimat, RAM/VRAM besar |
 
-Kalau ada GPU, **LLM 7B** memberi kualitas terjemahan paling enak dibaca. Kalau tidak, NLLB sudah sangat layak.
+Jalur `llm` memakai API OpenAI-compatible, jadi bisa dilayani llama.cpp server, vLLM, LM Studio, atau Ollama (`/v1`):
+
+```bash
+pip install -r requirements-llm.txt
+python scripts/serve_llm.py --hf-repo bartowski/Qwen2.5-7B-Instruct-GGUF \
+    --hf-file Qwen2.5-7B-Instruct-Q4_K_M.gguf      # sekali: unduh + jalankan server
+ARCHOZY_TRANSLATOR=llm ARCHOZY_LLM_URL=http://127.0.0.1:8080 \
+    python -m uvicorn server.main:app --port 8000
+```
 
 **Akurasi Arab itu soal detail kecil** — ini yang sudah ditangani app:
 
@@ -169,17 +182,19 @@ python -m uvicorn server.main:app --host 0.0.0.0 --port 8000
 
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
-| `ARCHOZY_ASR_PRESET` | `turbo` | `turbo` / `accurate` / `balanced` / `fast` |
+| `ARCHOZY_ASR_PRESET` | `auto` | `auto` (GPU→accurate, CPU→turbo) / `kitab` / `accurate` / `turbo` / `balanced` / `fast` |
 | `ARCHOZY_ASR_MODEL` | — | override nama/path model Whisper (mis. `large-v2`, folder lokal) |
 | `ARCHOZY_ASR_ENGINE` | `auto` | `auto` / `faster-whisper` / `nemo` |
 | `ARCHOZY_DEVICE` | `auto` | `cpu` / `cuda` |
 | `ARCHOZY_LANGUAGE` | `ar` | bahasa sumber ASR |
 | `ARCHOZY_USE_HOTWORDS` | `1` | bias decoding ke istilah kajian (glossary) |
-| `ARCHOZY_TRANSLATOR` | `auto` | `nllb` / `ollama` / `none` |
+| `ARCHOZY_TRANSLATOR` | `auto` | `auto` / `llm` / `ollama` / `nllb` / `none` |
+| `ARCHOZY_LLM_URL` | `http://127.0.0.1:8080` | endpoint OpenAI-compatible untuk penerjemah `llm` |
+| `ARCHOZY_LLM_MODEL` | `qwen2.5-7b-instruct` | label model (llama.cpp melayani satu model) |
 | `ARCHOZY_TARGET_LANG` | `id` | `id` / `en` / `ms` |
-| `ARCHOZY_END_SILENCE_MS` | `420` | jeda yang menutup satu kalimat (kecil = lebih responsif, risiko kalimat terpotong) |
+| `ARCHOZY_END_SILENCE_MS` | ikut preset (`420`, `kitab`: `700`) | jeda yang menutup satu kalimat (kecil = lebih responsif, risiko kalimat terpotong) |
 | `ARCHOZY_PARTIAL_MS` | `620` | interval teks sementara |
-| `ARCHOZY_MAX_SEGMENT_MS` | `12000` | batas panjang satu kalimat |
+| `ARCHOZY_MAX_SEGMENT_MS` | ikut preset (`12000`, `kitab`: `16000`) | batas panjang satu kalimat |
 | `ARCHOZY_OLLAMA_URL` | `http://127.0.0.1:11434` | endpoint Ollama |
 | `ARCHOZY_DEMO` | `0` | `1` = paksa mode demo |
 
@@ -210,7 +225,7 @@ server/
   pipeline.py        sesi live: segmentasi → ASR → terjemah → UI
   audio.py           VAD (WebRTC) + segmenter kalimat
   asr/               engine: faster-whisper (default), NeMo (opsional), demo
-  translate/         engine: NLLB (CT2), Ollama (LLM lokal), none
+  translate/         engine: LLM lokal (OpenAI-compatible), Ollama, NLLB (CT2), none
   glossary.py        istilah kajian: prompt ASR + koreksi ejaan
   text.py            normalisasi Arab/Indonesia, format waktu
   storage.py         simpan sesi + ekspor md/txt/srt/json

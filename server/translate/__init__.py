@@ -53,10 +53,22 @@ def translator_capabilities(settings: Settings) -> dict:
         ollama = r.status_code == 200
     except Exception:
         ollama = False
+
+    llm = False
+    try:
+        from .openai_compat import LlmTranslator
+
+        llm = LlmTranslator(settings).ping()
+    except Exception:
+        llm = False
+
     return {
         "nllb": _nllb_ready(settings),
         "ollama": ollama,
         "ollama_model": settings.ollama_model,
+        "llm": llm,
+        "llm_url": settings.llm_url,
+        "llm_model": settings.llm_model,
         "choice": settings.translator,
         "target": settings.target_lang,
     }
@@ -67,6 +79,18 @@ def create_translator(settings: Settings) -> Translator:
     if choice == "none":
         return NoneTranslator()
 
+    # 1) LLM lokal via API OpenAI-compatible (paling akurat untuk kitab)
+    if choice in ("auto", "llm"):
+        from .openai_compat import LlmTranslator
+
+        t = LlmTranslator(settings)
+        if t.ping():
+            return t
+        if choice == "llm":
+            log.warning("LLM lokal tidak aktif di %s — penerjemah dimatikan.", settings.llm_url)
+            return NoneTranslator()
+
+    # 2) Ollama (API asli Ollama)
     if choice in ("auto", "ollama"):
         from .ollama import OllamaTranslator
 
@@ -77,6 +101,7 @@ def create_translator(settings: Settings) -> Translator:
             log.warning("Ollama tidak aktif di %s — penerjemah dimatikan.", settings.ollama_url)
             return NoneTranslator()
 
+    # 3) NLLB (CT2, paling ringan)
     if choice in ("auto", "nllb") or choice == "ollama":
         if _nllb_ready(settings):
             from .nllb import NllbTranslator

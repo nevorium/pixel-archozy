@@ -1,0 +1,4 @@
+# Penerjemah LLM lokal (opsional, jalur akurasi tertinggi yang tetap offline).
+# Model: Qwen2.5-7B-Instruct / Aya-Expanse-8B / Gemma-2-9B dalam format GGUF.
+llama-cpp-python>=0.3.0     # server OpenAI-compatible (python -m llama_cpp.server)
+huggingface_hub>=0.24.0     # unduh GGUF sekali saja
